@@ -31,3 +31,26 @@ print("Missing values after cleaning:", df.isna().sum().sum())
 
 df = df.drop(columns=["customerID"])
 df["Churn"] = df["Churn"].map({"No": 0, "Yes": 1})
+
+# EDA
+print(df["Churn"].value_counts())
+print(df["Churn"].value_counts(normalize=True).round(3))
+print(df[["tenure", "MonthlyCharges", "TotalCharges"]].describe().round(2))
+
+# class balance plot
+plt.figure(figsize=(5, 4))
+ax = sns.countplot(x="Churn", data=df)
+ax.set_xticklabels(["No churn", "Churn"])
+ax.set_title("Class distribution")
+plt.tight_layout()
+plt.savefig(f"{FIG_DIR}/eda_01_class_distribution.png", dpi=150)
+plt.close()
+
+# numeric features vs churn
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+for ax, col in zip(axes, ["tenure", "MonthlyCharges", "TotalCharges"]):
+    sns.histplot(data=df, x=col, hue="Churn", kde=True, ax=ax)
+    ax.set_title(f"{col} by churn")
+plt.tight_layout()
+plt.savefig(f"{FIG_DIR}/eda_02_numeric_distributions.png", dpi=150)
+plt.close()
