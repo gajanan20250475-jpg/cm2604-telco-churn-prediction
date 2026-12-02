@@ -6,6 +6,10 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+from sklearn.compose import ColumnTransformer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
 RANDOM_STATE = 42
 FIG_DIR = "figures"
 RES_DIR = "results"
@@ -85,3 +89,21 @@ print(df.groupby("Contract")["Churn"].mean().round(3))
 print(df.groupby("InternetService")["Churn"].mean().round(3))
 print(df.groupby("PaymentMethod")["Churn"].mean().round(3))
 print(df.groupby("Churn")[["tenure", "MonthlyCharges"]].mean().round(1))
+
+# train test split
+X = df.drop(columns=["Churn"])
+y = df["Churn"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=RANDOM_STATE
+)
+print("Train:", X_train.shape, "Test:", X_test.shape)
+print("Churn rate train:", round(y_train.mean(), 3), "test:", round(y_test.mean(), 3))
+
+# preprocessing: scale numeric, one-hot categorical
+numeric_features = ["tenure", "MonthlyCharges", "TotalCharges"]
+categorical_features = [c for c in X.columns if c not in numeric_features]
+
+preprocessor = ColumnTransformer([
+    ("num", StandardScaler(), numeric_features),
+    ("cat", OneHotEncoder(handle_unknown="ignore", drop="if_binary"), categorical_features),
+])
