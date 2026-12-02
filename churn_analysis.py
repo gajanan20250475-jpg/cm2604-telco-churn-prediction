@@ -9,8 +9,10 @@ import seaborn as sns
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold, train_test_split
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 RANDOM_STATE = 42
@@ -142,3 +144,46 @@ models = {
         },
     ),
 }
+
+# evaluation function
+def evaluate(name, setting, pipe):
+    pred = pipe.predict(X_test)
+    proba = pipe.predict_proba(X_test)[:, 1]
+    return {
+        "Model": name,
+        "Setting": setting,
+        "Accuracy": accuracy_score(y_test, pred),
+        "Precision": precision_score(y_test, pred),
+        "Recall": recall_score(y_test, pred),
+        "F1": f1_score(y_test, pred),
+        "ROC-AUC": roc_auc_score(y_test, proba),
+    }
+
+# train default and tuned models
+results = []
+fitted = {}
+best_params = []
+
+for name, (clf, grid) in models.items():
+    print("\n", name)
+
+    # default settings
+    pipe = Pipeline([("prep", preprocessor), ("clf", clf)])
+    pipe.fit(X_train, y_train)
+    results.append(evaluate(name, "Default", pipe))
+
+    # tuned with grid search (5 fold cv on train set)
+    pipe = Pipeline([("prep", preprocessor), ("clf", clf)])
+    gs = GridSearchCV(pipe, grid, scoring="roc_auc", cv=cv, n_jobs=2)
+    gs.fit(X_train, y_train)
+    print("Best params:", gs.best_params_)
+    print("Best CV roc_auc:", round(gs.best_score_, 4))
+    results.append(evaluate(name, "Tuned", gs.best_estimator_))
+    fitted[name] = gs.best_estimator_
+    best_params.append({"Model": name, "Best params": str(gs.best_params_),
+                        "CV ROC-AUC": round(gs.best_score_, 4)})
+
+results_df = pd.DataFrame(results).round(4)
+print(results_df.to_string(index=False))
+results_df.to_csv(f"{RES_DIR}/model_comparison.csv", index=False)
+pd.DataFrame(best_params).to_csv(f"{RES_DIR}/best_hyperparameters.csv", index=False)
