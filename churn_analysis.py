@@ -54,3 +54,19 @@ for ax, col in zip(axes, ["tenure", "MonthlyCharges", "TotalCharges"]):
 plt.tight_layout()
 plt.savefig(f"{FIG_DIR}/eda_02_numeric_distributions.png", dpi=150)
 plt.close()
+
+# churn rate by categorical features
+cat_cols = df.select_dtypes(include="object").columns.tolist() + ["SeniorCitizen"]
+fig, axes = plt.subplots(4, 5, figsize=(22, 16))
+axes = axes.flatten()
+for ax, col in zip(axes, cat_cols):
+    rate = df.groupby(col)["Churn"].mean() * 100
+    sns.barplot(x=rate.index.astype(str), y=rate.values, ax=ax)
+    ax.set_title(f"Churn rate (%) by {col}")
+    ax.set_xlabel("")
+    ax.tick_params(axis="x", rotation=25)
+for ax in axes[len(cat_cols):]:
+    ax.axis("off")
+plt.tight_layout()
+plt.savefig(f"{FIG_DIR}/eda_03_churn_rate_by_category.png", dpi=150)
+plt.close()
