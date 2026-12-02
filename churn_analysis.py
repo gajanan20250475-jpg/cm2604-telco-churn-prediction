@@ -70,3 +70,18 @@ for ax in axes[len(cat_cols):]:
 plt.tight_layout()
 plt.savefig(f"{FIG_DIR}/eda_03_churn_rate_by_category.png", dpi=150)
 plt.close()
+
+# correlation of numeric features
+plt.figure(figsize=(6, 5))
+sns.heatmap(df[["tenure", "MonthlyCharges", "TotalCharges", "SeniorCitizen", "Churn"]].corr(),
+            annot=True, fmt=".2f", cmap="coolwarm")
+plt.title("Correlation heatmap")
+plt.tight_layout()
+plt.savefig(f"{FIG_DIR}/eda_04_correlation_heatmap.png", dpi=150)
+plt.close()
+
+# key insights for the report
+print(df.groupby("Contract")["Churn"].mean().round(3))
+print(df.groupby("InternetService")["Churn"].mean().round(3))
+print(df.groupby("PaymentMethod")["Churn"].mean().round(3))
+print(df.groupby("Churn")[["tenure", "MonthlyCharges"]].mean().round(1))
