@@ -7,7 +7,10 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 from sklearn.compose import ColumnTransformer
-from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, train_test_split
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 RANDOM_STATE = 42
@@ -107,3 +110,35 @@ preprocessor = ColumnTransformer([
     ("num", StandardScaler(), numeric_features),
     ("cat", OneHotEncoder(handle_unknown="ignore", drop="if_binary"), categorical_features),
 ])
+
+# models and hyperparameter grids
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+
+models = {
+    "KNN": (
+        KNeighborsClassifier(),
+        {
+            "clf__n_neighbors": [5, 11, 15, 21, 31],
+            "clf__weights": ["uniform", "distance"],
+            "clf__p": [1, 2],
+        },
+    ),
+    "Logistic Regression": (
+        LogisticRegression(max_iter=2000, random_state=RANDOM_STATE),
+        {
+            "clf__C": [0.01, 0.1, 1, 10, 100],
+            "clf__penalty": ["l1", "l2"],
+            "clf__solver": ["liblinear"],
+            "clf__class_weight": [None, "balanced"],
+        },
+    ),
+    "Random Forest": (
+        RandomForestClassifier(random_state=RANDOM_STATE, n_jobs=-1),
+        {
+            "clf__n_estimators": [200, 400],
+            "clf__max_depth": [5, 10, None],
+            "clf__min_samples_leaf": [1, 5, 10],
+            "clf__class_weight": [None, "balanced"],
+        },
+    ),
+}
