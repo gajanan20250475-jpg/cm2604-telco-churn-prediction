@@ -9,7 +9,8 @@ import seaborn as sns
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score,
+                             recall_score, roc_auc_score, roc_curve)
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
@@ -187,3 +188,31 @@ results_df = pd.DataFrame(results).round(4)
 print(results_df.to_string(index=False))
 results_df.to_csv(f"{RES_DIR}/model_comparison.csv", index=False)
 pd.DataFrame(best_params).to_csv(f"{RES_DIR}/best_hyperparameters.csv", index=False)
+
+# confusion matrices (tuned models)
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+for ax, (name, pipe) in zip(axes, fitted.items()):
+    cm = confusion_matrix(y_test, pipe.predict(X_test))
+    sns.heatmap(cm, annot=True, fmt="d", cmap="Blues", cbar=False, ax=ax,
+                xticklabels=["No churn", "Churn"], yticklabels=["No churn", "Churn"])
+    ax.set_title(f"{name} (tuned)")
+    ax.set_xlabel("Predicted")
+    ax.set_ylabel("Actual")
+plt.tight_layout()
+plt.savefig(f"{FIG_DIR}/eval_01_confusion_matrices.png", dpi=150)
+plt.close()
+
+# ROC curves (tuned models)
+plt.figure(figsize=(6, 5))
+for name, pipe in fitted.items():
+    proba = pipe.predict_proba(X_test)[:, 1]
+    fpr, tpr, _ = roc_curve(y_test, proba)
+    plt.plot(fpr, tpr, label=f"{name} (AUC = {roc_auc_score(y_test, proba):.3f})")
+plt.plot([0, 1], [0, 1], "k--", label="Chance")
+plt.xlabel("False positive rate")
+plt.ylabel("True positive rate")
+plt.title("ROC curves (tuned models)")
+plt.legend(loc="lower right")
+plt.tight_layout()
+plt.savefig(f"{FIG_DIR}/eval_02_roc_curves.png", dpi=150)
+plt.close()
