@@ -216,3 +216,27 @@ plt.legend(loc="lower right")
 plt.tight_layout()
 plt.savefig(f"{FIG_DIR}/eval_02_roc_curves.png", dpi=150)
 plt.close()
+
+# metric comparison, default vs tuned
+metrics = ["Accuracy", "Precision", "Recall", "F1", "ROC-AUC"]
+plot_df = results_df.melt(id_vars=["Model", "Setting"], value_vars=metrics,
+                          var_name="Metric", value_name="Score")
+g = sns.catplot(data=plot_df, x="Metric", y="Score", hue="Model", col="Setting",
+                kind="bar", height=4, aspect=1.3)
+g.set(ylim=(0, 1))
+g.savefig(f"{FIG_DIR}/eval_03_metric_comparison.png", dpi=150)
+plt.close("all")
+
+# random forest feature importance
+rf = fitted["Random Forest"]
+names = rf.named_steps["prep"].get_feature_names_out()
+importances = pd.Series(rf.named_steps["clf"].feature_importances_, index=names)
+importances = importances.sort_values(ascending=False).head(15)
+importances.to_csv(f"{RES_DIR}/rf_top15_feature_importance.csv")
+
+plt.figure(figsize=(8, 6))
+sns.barplot(x=importances.values, y=[n.split("__")[-1] for n in importances.index])
+plt.title("Random Forest: top 15 feature importances")
+plt.tight_layout()
+plt.savefig(f"{FIG_DIR}/eval_04_rf_feature_importance.png", dpi=150)
+plt.close()
