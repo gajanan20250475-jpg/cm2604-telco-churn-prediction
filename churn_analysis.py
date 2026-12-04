@@ -240,3 +240,26 @@ plt.title("Random Forest: top 15 feature importances")
 plt.tight_layout()
 plt.savefig(f"{FIG_DIR}/eval_04_rf_feature_importance.png", dpi=150)
 plt.close()
+
+# fairness check: compare groups for the best tuned model
+best_name = results_df[results_df["Setting"] == "Tuned"].sort_values("ROC-AUC", ascending=False).iloc[0]["Model"]
+print("Best tuned model:", best_name)
+test_pred = fitted[best_name].predict(X_test)
+
+rows = []
+for attr in ["gender", "SeniorCitizen"]:
+    for grp in sorted(X_test[attr].unique()):
+        mask = (X_test[attr] == grp).values
+        rows.append({
+            "Attribute": attr,
+            "Group": grp,
+            "n": int(mask.sum()),
+            "Actual churn rate": round(float(y_test[mask].mean()), 3),
+            "Predicted churn rate": round(float(test_pred[mask].mean()), 3),
+            "Recall": round(float(recall_score(y_test[mask], test_pred[mask])), 3),
+            "Precision": round(float(precision_score(y_test[mask], test_pred[mask])), 3),
+        })
+
+fair_df = pd.DataFrame(rows)
+print(fair_df.to_string(index=False))
+fair_df.to_csv(f"{RES_DIR}/fairness_check.csv", index=False)
